@@ -1,0 +1,8 @@
+{
+  "title": "Заявка на пропуск",
+  "description": "Необходимо оформить пропуск для посещения объекта.",
+  "category": "access",
+  "priority": 3,
+  "reporter_ip": "192.0.2.10",
+  "attachment_key": "log"
+}

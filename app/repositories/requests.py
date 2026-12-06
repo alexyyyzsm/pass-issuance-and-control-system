@@ -27,6 +27,12 @@ class RequestRepository:
         self.database.parent.mkdir(parents=True, exist_ok=True)
         return sqlite3.connect(self.database, timeout=5)
 
+    def _require_legacy(self) -> None:
+        """Внутренний API v0.6 не обслуживает защищённую базу v0.8."""
+        with closing(self.connect()) as conn:
+            if conn.execute("PRAGMA user_version").fetchone()[0] >= 8:
+                raise PermissionError("Используйте AccessService для базы v0.8")
+
     def initialize(self) -> None:
         """Создать таблицу и ограничения целостности, если их ещё нет."""
         with closing(self.connect()) as conn, conn:
@@ -66,6 +72,7 @@ class RequestRepository:
 
     def add(self, request: ValidatedRequest, file_id: str | None = None) -> int:
         """Сохранить объект, уже прошедший load_request()."""
+        self._require_legacy()
         if not isinstance(request, ValidatedRequest):
             raise TypeError("Нужен объект ValidatedRequest")
         # Defense in depth: dataclass можно создать напрямую, минуя load_request().
@@ -100,6 +107,7 @@ class RequestRepository:
             return int(cursor.lastrowid)
 
     def get(self, request_id: int) -> dict[str, Any] | None:
+        self._require_legacy()
         if type(request_id) is not int or request_id < 1:
             raise ValueError("ID заявки должен быть положительным целым числом")
         with closing(self.connect()) as conn:
@@ -108,6 +116,7 @@ class RequestRepository:
             return dict(row) if row is not None else None
 
     def list_category(self, category: str, sort: str = "newest", limit: int = 20) -> list[dict[str, Any]]:
+        self._require_legacy()
         if type(category) is not str or category not in self.CATEGORIES:
             raise ValueError("Недопустимая категория")
         if type(sort) is not str or sort not in self.SORT:
@@ -126,6 +135,7 @@ class RequestRepository:
             return [dict(row) for row in rows]
 
     def set_priority(self, request_id: int, priority: int) -> bool:
+        self._require_legacy()
         if (type(request_id) is not int or request_id < 1
                 or type(priority) is not int or not 1 <= priority <= 5):
             raise ValueError("ID или приоритет вне допустимого диапазона")
@@ -137,6 +147,7 @@ class RequestRepository:
 
     def delete_unattached(self, request_id: int) -> bool:
         """Удалить только заявку без файла, защитив проверку от гонки в SQLite."""
+        self._require_legacy()
         if type(request_id) is not int or request_id < 1:
             raise ValueError("ID заявки должен быть положительным целым числом")
         with closing(self.connect()) as conn, conn:

@@ -4,6 +4,10 @@ import sys
 from app.validation import MAX_REQUEST_BYTES, ValidationError, load_request
 
 def main() -> int:
+    if len(sys.argv) > 1:
+        from app.cli import run
+        return run(sys.argv[1:])
+    # Режим v0.5 только проверяет JSON, не читает и не сохраняет заявки.
     raw = sys.stdin.buffer.read(MAX_REQUEST_BYTES + 1)
     try:
         request = load_request(raw)

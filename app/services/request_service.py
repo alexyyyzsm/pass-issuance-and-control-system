@@ -1,4 +1,4 @@
-"""Сервисная координация файлового хранилища и SQLite."""
+"""Доверенный внутренний API v0.6. Для внешних операций используйте AccessService."""
 from __future__ import annotations
 
 from app.repositories.requests import RequestRepository
@@ -13,6 +13,7 @@ class RequestService:
 
     def save_validated_request(self, request: ValidatedRequest, content: bytes | None = None) -> int:
         """Сохранить вложение, затем заявку; при сбое БД компенсировать файл."""
+        self.repository._require_legacy()
         if not isinstance(request, ValidatedRequest):
             raise TypeError("Ожидается ValidatedRequest")
         if request.attachment_key is None:
@@ -36,6 +37,7 @@ class RequestService:
             raise
 
     def read_attachment(self, request_id: int) -> bytes:
+        self.repository._require_legacy()
         record = self.repository.get(request_id)
         if record is None:
             raise LookupError("Заявка не найдена")

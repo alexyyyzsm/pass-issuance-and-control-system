@@ -12,6 +12,10 @@ def build_startup_message(app_name: str, app_env: str) -> str:
 def main() -> None:
     """Запустить приложение."""
 
+    import sys
+    if len(sys.argv) > 1:
+        from app.cli import run
+        raise SystemExit(run(sys.argv[1:]))
     settings = load_settings()
     message = build_startup_message(
         app_name=settings.app_name,

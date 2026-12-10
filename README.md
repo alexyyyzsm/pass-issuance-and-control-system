@@ -170,3 +170,27 @@ Get-Content VERSION
 Матрица ролей, схема, порядок переноса, подготовка администратора, политика
 комментариев, интерфейсы, воспроизводимость и ограничения:
 [docs/v08_authorization.md](docs/v08_authorization.md).
+
+
+## v0.9 — конфиденциальная заметка и секреты
+AES-256-GCM защищает requests.private_note; RBAC версии 0.8 сохраняется. Профиль П3 описан в [docs/pr9-secrets.md](docs/pr9-secrets.md). Синтетические результаты — docs/pr9-evidence.
+
+Подготовка ключа в PowerShell (значение не выводится):
+```powershell
+$pr9Dir=Join-Path $env:LOCALAPPDATA 'ProtectedSoftwareLab\pass-issuance-and-control-system\pr9'
+New-Item -ItemType Directory -Force $pr9Dir | Out-Null
+$pr9Sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+icacls $pr9Dir /inheritance:r /grant:r "*${pr9Sid}:(OI)(CI)F"
+$pr9Key=Join-Path $pr9Dir 'data-key.hex'
+if (-not (Test-Path $pr9Key)) {
+ .\.venv\Scripts\python.exe -c "import secrets,sys; from pathlib import Path; f=Path(sys.argv[1]).open('x',encoding='ascii'); f.write(secrets.token_hex(32)); f.close()" $pr9Key
+ if ($LASTEXITCODE) { throw 'Key creation failed' }
+}
+$env:PR9_DATA_KEY_HEX=[IO.File]::ReadAllText($pr9Key).Trim()
+icacls $pr9Key
+.\.venv\Scripts\python.exe main.py create request.json --private-note-file note.txt
+# Сеансовый токен вводится скрыто. Входные файлы с заметкой не включать в Git.
+.\scripts\run_pr9.ps1 -Mode all
+```
+Режимы run_pr9: tests, demo, experiments, git, all. Новые протоколы сохраняются в уникальном pr9-runs, исходный CSV не перезаписывается. Для сертификата: `python cert_pr9.py --directory <новый каталог с ограниченным ACL> --output <новый JSON>`; используется OpenSSL Git for Windows. Исходный сертификат не перевыпускается автоматически.
+При подготовке работы отсутствовал Python 3.14 по пути прежней .venv; существующее окружение восстановлено на доступном Python 3.12.16, прежние пакеты сохранены. Для переноса окружения на другой компьютер создайте venv установленным Python и установите requirements.txt.

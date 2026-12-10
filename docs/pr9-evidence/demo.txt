@@ -1,0 +1,14 @@
+PASS: protected SQLite storage
+PASS: authorized alice
+PASS: authorized operator
+PASS: denied bravo
+PASS: denied admin
+PASS: denied specialist
+PASS: restarted process same database and key
+PASS: invalid startup ['main.py'] None
+PASS: invalid startup ['main.py'] abc
+PASS: invalid startup ['-m', 'app.main'] None
+PASS: invalid startup ['-m', 'app.main'] abc
+PASS: original key restored
+PASS: damaged field rejected
+TOTAL: 13 checks passed

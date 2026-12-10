@@ -24,6 +24,7 @@ def initialize_authorization(database: Path) -> None:
                 "department_id": "INTEGER CHECK(department_id IS NULL OR (typeof(department_id)='integer' AND department_id>0))",
             },
             "requests": {
+                "private_note": "TEXT",
                 "owner_id": "INTEGER REFERENCES users(id)",
                 "department_id": "INTEGER CHECK(department_id IS NULL OR (typeof(department_id)='integer' AND department_id>0))",
                 "status": "TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','closed'))",

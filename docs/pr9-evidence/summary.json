@@ -1,0 +1,21 @@
+{
+  "rows": 45,
+  "counts": {
+    "A0/equal": 3,
+    "A1/different": 3,
+    "A2/equal": 3,
+    "A3/accepted": 3,
+    "A4/rejected": 3,
+    "B0/restored": 5,
+    "B1/rejected": 5,
+    "B2/rejected": 5,
+    "B3/rejected": 5,
+    "B4/rejected": 5,
+    "B5/rejected": 5
+  },
+  "unique_nonce": 5,
+  "plain_bytes": 35,
+  "stored_chars": 94,
+  "max_note_bytes": 2000,
+  "max_stored_chars": 2714
+}

@@ -4,6 +4,12 @@ import sys
 from app.validation import MAX_REQUEST_BYTES, ValidationError, load_request
 
 def main() -> int:
+    from app.crypto_fields import load_data_key
+    try:
+        load_data_key()
+    except ValueError:
+        print("Некорректная конфигурация ключа данных")
+        raise SystemExit(2)
     if len(sys.argv) > 1:
         from app.cli import run
         return run(sys.argv[1:])

@@ -13,6 +13,12 @@ def main() -> None:
     """Запустить приложение."""
 
     import sys
+    from app.crypto_fields import load_data_key
+    try:
+        load_data_key()
+    except ValueError:
+        print("Некорректная конфигурация ключа данных")
+        raise SystemExit(2)
     if len(sys.argv) > 1:
         from app.cli import run
         raise SystemExit(run(sys.argv[1:]))

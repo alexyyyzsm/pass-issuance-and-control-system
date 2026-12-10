@@ -1,0 +1,20 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.16, pytest-9.0.2, pluggy-1.6.0 -- C:\Users\User\Desktop\d\pass-issuance-and-control-system\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\User\Desktop\d\pass-issuance-and-control-system
+collecting ... collected 9 items
+
+tests/test_v09.py::CryptoTests::test_configuration 
+tests/test_v09.py::CryptoTests::test_configuration PASSED                [ 11%]
+tests/test_v09.py::CryptoTests::test_roundtrip_nonce_size PASSED         [ 22%]
+tests/test_v09.py::CryptoTests::test_tampering 
+tests/test_v09.py::CryptoTests::test_tampering PASSED                    [ 33%]
+tests/test_v09.py::CryptoTests::test_validation 
+tests/test_v09.py::CryptoTests::test_validation PASSED                   [ 44%]
+tests/test_v09.py::IntegrationTests::test_encrypt_failure_cleans_attachment PASSED [ 55%]
+tests/test_v09.py::IntegrationTests::test_encrypt_failure_rollback PASSED [ 66%]
+tests/test_v09.py::IntegrationTests::test_migration_preserves PASSED     [ 77%]
+tests/test_v09.py::IntegrationTests::test_protected_storage_rbac PASSED  [ 88%]
+tests/test_v09.py::IntegrationTests::test_restart_and_startup_processes PASSED [100%]
+
+==================== 9 passed, 22 subtests passed in 2.16s ====================

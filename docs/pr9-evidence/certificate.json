@@ -1,0 +1,95 @@
+{
+  "metadata": {
+    "command": [
+      "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+      "x509",
+      "-in",
+      "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem",
+      "-noout",
+      "-subject",
+      "-issuer",
+      "-dates",
+      "-sha256",
+      "-fingerprint",
+      "-ext",
+      "subjectAltName"
+    ],
+    "code": 0,
+    "diagnostic": "subject=CN=PR9 local certificate\nissuer=CN=PR9 local certificate\nnotBefore=Dec 10 04:33:18 2026 GMT\nnotAfter=Dec 12 04:33:18 2026 GMT\nsha256 Fingerprint=B3:7C:FD:F9:05:EE:93:E4:08:56:F4:7C:F7:8E:25:98:29:FF:58:0D:DD:D4:09:04:26:87:06:C1:05:06:DF:8A\nX509v3 Subject Alternative Name: \n    DNS:app.lab.test\n"
+  },
+  "results": [
+    {
+      "command": [
+        "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+        "verify",
+        "-no-CApath",
+        "-no-CAstore",
+        "-CAfile",
+        "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem",
+        "-purpose",
+        "sslserver",
+        "-verify_hostname",
+        "app.lab.test",
+        "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem"
+      ],
+      "code": 0,
+      "diagnostic": "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem: OK\n",
+      "series": "C0"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+        "verify",
+        "-no-CApath",
+        "-no-CAstore",
+        "-CAfile",
+        "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem",
+        "-purpose",
+        "sslserver",
+        "-verify_hostname",
+        "other.lab.test",
+        "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem"
+      ],
+      "code": 2,
+      "diagnostic": "CN=PR9 local certificate\nerror 62 at 0 depth lookup: hostname mismatch\nerror C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem: verification failed\n",
+      "series": "C1"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+        "verify",
+        "-no-CApath",
+        "-no-CAstore",
+        "-no-CAfile",
+        "-purpose",
+        "sslserver",
+        "-verify_hostname",
+        "app.lab.test",
+        "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem"
+      ],
+      "code": 2,
+      "diagnostic": "CN=PR9 local certificate\nerror 18 at 0 depth lookup: self-signed certificate\nerror C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem: verification failed\n",
+      "series": "C2"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Git\\usr\\bin\\openssl.exe",
+        "verify",
+        "-no-CApath",
+        "-no-CAstore",
+        "-CAfile",
+        "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem",
+        "-purpose",
+        "sslserver",
+        "-verify_hostname",
+        "app.lab.test",
+        "-attime",
+        "1797136398",
+        "C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem"
+      ],
+      "code": 2,
+      "diagnostic": "CN=PR9 local certificate\nerror 10 at 0 depth lookup: certificate has expired\nerror C:\\Users\\User\\AppData\\Local\\ProtectedSoftwareLab\\pass-issuance-and-control-system\\pr9\\lab-cert.pem: verification failed\n",
+      "series": "C3"
+    }
+  ]
+}

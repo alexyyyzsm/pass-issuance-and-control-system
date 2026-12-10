@@ -4,6 +4,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 import sqlite3
 
+from app.crypto_fields import load_data_key, validate_note, encrypt_field, decrypt_field
 from app.storage.files import FileStore
 from app.validation import load_request, _text
 
@@ -27,10 +28,11 @@ def allowed(role: str, action: str) -> bool:
 
 class AccessService:
     def __init__(self, database: Path, resolve_session: Callable[[str], int | None],
-                 files: FileStore):
+                 files: FileStore, data_key: bytes | None = None):
         self.database = Path(database)
         self.resolve_session = resolve_session
         self.files = files
+        self._data_key = data_key
 
     @contextmanager
     def _operation(self, token: str, action: str):
@@ -75,11 +77,12 @@ class AccessService:
             raise AccessDenied("Операция недоступна")
         return row
 
-    def create_request(self, token: str, raw: bytes, content: bytes | None = None) -> int:
+    def create_request(self, token: str, raw: bytes, content: bytes | None = None, *, private_note: str | None = None) -> int:
         file_id = None
         try:
             with self._operation(token, "request.create") as (db, user):
                 request = load_request(raw)
+                note = validate_note(private_note)
                 if request.attachment_key is None:
                     if content is not None:
                         raise ValueError("Вложение не объявлено")
@@ -97,6 +100,9 @@ class AccessService:
                       request.priority, request.reporter_ip, request.attachment_key,
                       file_id, user["id"], user["department_id"]))
                 request_id = int(cursor.lastrowid)
+                if note is not None:
+                    protected = encrypt_field(note, str(request_id), self._data_key if self._data_key is not None else load_data_key())
+                    db.execute("UPDATE requests SET private_note=? WHERE id=?", (protected, request_id))
             return request_id
         except BaseException:
             # Включая ошибку commit, а не только INSERT.
@@ -110,6 +116,8 @@ class AccessService:
     def read_request(self, token: str, request_id: int) -> dict:
         with self._operation(token, "request.read") as (db, user):
             row = dict(self._readable(db, user, request_id))
+            if row.get("private_note") is not None:
+                row["private_note"] = decrypt_field(row["private_note"], str(row["id"]), self._data_key if self._data_key is not None else load_data_key())
             row["comments"] = [dict(c) for c in db.execute(
                 "SELECT id, author_id, text FROM request_comments WHERE request_id=? ORDER BY id",
                 (request_id,),

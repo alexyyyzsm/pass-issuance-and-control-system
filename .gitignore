@@ -30,3 +30,10 @@ Thumbs.db
 *.sqlite3-shm
 private_data/
 *.pyc
+
+
+# PR9 secrets and local evidence reruns
+*.pem
+*.key
+data-key.hex
+pr9-runs/

@@ -16,6 +16,7 @@ def run(argv=None, *, root=None) -> int:
     p = subs.add_parser("create")
     p.add_argument("json_file", type=Path)
     p.add_argument("--attachment", type=Path)
+    p.add_argument("--private-note-file", type=Path)
     for command in ("read", "close", "comment", "attachment"):
         p = subs.add_parser(command)
         p.add_argument("request_id", type=int)
@@ -39,7 +40,11 @@ def run(argv=None, *, root=None) -> int:
                 from app.storage.files import MAX_BYTES
                 with args.attachment.open("rb") as stream:
                     content = stream.read(MAX_BYTES + 1)
-            result = {"id": access.create_request(token, raw, content)}
+            note = None
+            if args.private_note_file:
+                with args.private_note_file.open("rb") as stream:
+                    note = stream.read(8001).decode("utf-8")
+            result = {"id": access.create_request(token, raw, content, private_note=note)}
         elif args.command == "read":
             result = access.read_request(token, args.request_id)
         elif args.command == "close":

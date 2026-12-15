@@ -1,18 +1,42 @@
-"""Внешние операции v0.8. Токен вводится скрыто, не через аргументы процесса."""
+"""Внешние операции v1.0. Токен вводится скрыто, не через аргументы процесса."""
 import argparse
 import getpass
 import json
 from pathlib import Path
-import sqlite3
+import sys
+from uuid import uuid4
+
+from app.audit_log import AuditLog, AuditUnavailable
+from app.safe_read import failure
 
 from app.application import open_application
 from app.authorization import AccessDenied
 from app.validation import MAX_REQUEST_BYTES
 
 
-def run(argv=None, *, root=None) -> int:
-    parser = argparse.ArgumentParser(description="Заявки: защищённые операции v0.8")
+def startup(callback):
+    try:
+        with AuditLog.configured() as audit:
+            return callback(audit)
+    except AuditUnavailable as error:
+        print(str(error), file=sys.stderr)
+        return 2
+
+
+def respond(status, body):
+    if status == 200 and "data" in body:
+        body["result"] = body.pop("data")
+    print(json.dumps({"status": "ok" if status == 200 else "rejected",
+                      "status_code": status, **body}, ensure_ascii=False))
+    return 0 if status == 200 else 2
+
+
+def run(argv=None, *, root=None, audit=None) -> int:
+    if audit is None:
+        return startup(lambda log: run(argv, root=root, audit=log))
+    parser = argparse.ArgumentParser(description="Заявки: защищённые операции v1.0")
     subs = parser.add_subparsers(dest="command", required=True)
+    subs.add_parser("login")
     p = subs.add_parser("create")
     p.add_argument("json_file", type=Path)
     p.add_argument("--attachment", type=Path)
@@ -29,7 +53,9 @@ def run(argv=None, *, root=None) -> int:
     p.add_argument("role", choices=("user", "operator", "specialist"))
     args = parser.parse_args(argv)
     try:
-        _, access = open_application(root or Path(__file__).resolve().parents[1])
+        auth, access = open_application(root or Path(__file__).resolve().parents[1], audit=audit)
+        if args.command == "login":
+            return respond(*auth.login_response(input("Логин: "), getpass.getpass("Пароль: ")))
         token = getpass.getpass("Сеансовый токен (скрытый ввод): ")
         result = None
         if args.command == "create":
@@ -46,7 +72,7 @@ def run(argv=None, *, root=None) -> int:
                     note = stream.read(8001).decode("utf-8")
             result = {"id": access.create_request(token, raw, content, private_note=note)}
         elif args.command == "read":
-            result = access.read_request(token, args.request_id)
+            return respond(*access.read_response(token, args.request_id, audit=audit))
         elif args.command == "close":
             access.close_request(token, args.request_id)
         elif args.command == "comment":
@@ -59,6 +85,16 @@ def run(argv=None, *, root=None) -> int:
                 stream.write(data)
         print(json.dumps({"status": "ok", "result": result}, ensure_ascii=False))
         return 0
-    except (AccessDenied, ValueError, LookupError, OSError, sqlite3.Error):
+    except (ValueError, LookupError, EOFError):
         print(json.dumps({"status": "rejected", "message": "Операция недоступна или входные данные недопустимы"}, ensure_ascii=False))
         return 2
+    except Exception as exc:
+        rid = uuid4().hex
+        denied = isinstance(exc, AccessDenied)
+        resource = getattr(args, "request_id", None)
+        try:
+            audit.emit("ACCESS_REJECT" if denied else "INTERNAL_ERROR", rid,
+                       resource_id=str(resource) if resource is not None else None)
+        except AuditUnavailable:
+            return respond(*failure(503, rid))
+        return respond(*failure(403 if denied else 500, rid))

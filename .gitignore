@@ -37,3 +37,12 @@ private_data/
 *.key
 data-key.hex
 pr9-runs/
+
+# PR10 local runs
+*.jsonl
+*.jsonl.*
+observations.csv
+profile-p3.json
+pr10-runs/
+pr10_results*/
+docs/pr10-evidence/

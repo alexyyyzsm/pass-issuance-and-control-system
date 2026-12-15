@@ -194,3 +194,26 @@ icacls $pr9Key
 ```
 Режимы run_pr9: tests, demo, experiments, git, all. Новые протоколы сохраняются в уникальном pr9-runs, исходный CSV не перезаписывается. Для сертификата: `python cert_pr9.py --directory <новый каталог с ограниченным ACL> --output <новый JSON>`; используется OpenSSL Git for Windows. Исходный сертификат не перевыпускается автоматически.
 При подготовке работы отсутствовал Python 3.14 по пути прежней .venv; существующее окружение восстановлено на доступном Python 3.12.16, прежние пакеты сохранены. Для переноса окружения на другой компьютер создайте venv установленным Python и установите requirements.txt.
+
+## v1.0 — безопасное журналирование и обработка ошибок
+
+Вариант 15, профиль П3. Изменения, структура журнала и эксплуатация описаны в [docs/v10_audit.md](docs/v10_audit.md).
+Подготовьте Python 3.12 и окружение в корне проекта. Для работы с существующей базой используйте её прежний ключ v0.9.
+Команды PowerShell для изолированных проверок не требуют рабочего ключа.
+
+```powershell
+# Для новой установки
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# Проверки на синтетических данных
+.\scripts\run_pr10.ps1 -Mode all
+# Существующая учётная запись приложения, только в приватной консоли
+$dir=Join-Path $env:LOCALAPPDATA 'ProtectedSoftwareLab\pass-issuance-and-control-system'
+$env:PR10_AUDIT_DIR=Join-Path $dir 'pr10'
+$env:PR9_DATA_KEY_HEX=[IO.File]::ReadAllText((Join-Path $dir 'pr9\data-key.hex')).Trim()
+.\.venv\Scripts\python.exe main.py login
+.\.venv\Scripts\python.exe -m app.main read 1
+Remove-Item Env:PR9_DATA_KEY_HEX
+```
+
+login возвращает токен только при успехе. Не сохраняйте вывод в протокол, не передавайте токен аргументом. Введите его скрыто при read. Оба способа запуска принимают те же команды. Инструкции предыдущих разделов относятся к указанным в них версиям.

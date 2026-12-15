@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 
 from app.crypto_fields import load_data_key, validate_note, encrypt_field, decrypt_field
+from app.safe_read import run_read
 from app.storage.files import FileStore
 from app.validation import load_request, _text
 
@@ -28,18 +29,21 @@ def allowed(role: str, action: str) -> bool:
 
 class AccessService:
     def __init__(self, database: Path, resolve_session: Callable[[str], int | None],
-                 files: FileStore, data_key: bytes | None = None):
+                 files: FileStore, data_key: bytes | None = None, *, audit=None):
         self.database = Path(database)
         self.resolve_session = resolve_session
         self.files = files
         self._data_key = data_key
+        self.audit = audit
 
     @contextmanager
-    def _operation(self, token: str, action: str):
+    def _operation(self, token: str, action: str, context=None):
         # AuthService.resolve сам обновляет сеанс: вызываем ДО BEGIN.
         uid = self.resolve_session(token)
         if type(uid) is not int or not 0 < uid <= 2**63 - 1:
             raise AccessDenied("Операция недоступна")
+        if context is not None:
+            context["actor"] = str(uid)
         with closing(sqlite3.connect(self.database, timeout=5)) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys=ON")
@@ -114,7 +118,22 @@ class AccessService:
             raise
 
     def read_request(self, token: str, request_id: int) -> dict:
-        with self._operation(token, "request.read") as (db, user):
+        if self.audit is None:
+            return self._read_request(token, request_id, None)
+        _, body = self.read_response(token, request_id, propagate=True)
+        return body["data"]
+
+    def read_response(self, token, resource_id, *, propagate=False, audit=None):
+        context = {}
+        return run_read(
+            self.audit or audit, lambda _: self._read_request(token, resource_id, context),
+            actor_id=lambda: context.get("actor"),
+            resource_id=str(resource_id) if type(resource_id) is int else "[invalid]",
+            propagate=propagate,
+        )
+
+    def _read_request(self, token, request_id, context):
+        with self._operation(token, "request.read", context) as (db, user):
             row = dict(self._readable(db, user, request_id))
             if row.get("private_note") is not None:
                 row["private_note"] = decrypt_field(row["private_note"], str(row["id"]), self._data_key if self._data_key is not None else load_data_key())

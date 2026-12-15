@@ -9,6 +9,10 @@ import time
 import unicodedata
 from contextlib import closing
 from pathlib import Path
+from uuid import uuid4
+
+from app.audit_log import AuditUnavailable
+from app.safe_read import failure
 
 
 class AuthService:
@@ -21,10 +25,11 @@ class AuthService:
     WEAK = {"password123456789", "123456789012345", "qwertyqwertyqwerty"}
     TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{43}")
 
-    def __init__(self, database: Path, *, clock=time.time, rounds=600_000):
+    def __init__(self, database: Path, *, clock=time.time, rounds=600_000, audit=None):
         if type(rounds) is not int or not 1_000 <= rounds <= 2_000_000:
             raise ValueError("Некорректная стоимость PBKDF2")
         self.database = Path(database)
+        self.audit = audit
         self.clock = clock
         self.rounds = rounds
 
@@ -115,7 +120,35 @@ class AuthService:
             return int(result.lastrowid), recovery
 
     def login(self, login: str, password: str):
-        """Возвращает новый токен либо единый результат отказа None."""
+        """Старый API сохраняет тип результата, но проходит тот же аудит."""
+        if self.audit is None:
+            return self._login_transaction(login, password, None)
+        status, body = self.login_response(login, password)
+        if status == 503:
+            raise AuditUnavailable("AUDIT_WRITE_FAILED")
+        return body.get("token")
+
+    def login_response(self, login, password):
+        request_id = uuid4().hex
+        if self.audit is None:
+            return failure(503, request_id)
+        try:
+            try:
+                token = self._login_transaction(login, password, request_id)
+            except AuditUnavailable:
+                raise
+            except Exception:
+                self.audit.emit("INTERNAL_ERROR", request_id)
+                return failure(500, request_id)
+            if token is None:
+                self.audit.emit("AUTH_REJECT", request_id,
+                                details={"reason_code": "BAD_CREDENTIALS"})
+                return failure(403, request_id)
+            return 200, {"request_id": request_id, "token": token}
+        except AuditUnavailable:
+            return failure(503, request_id)
+
+    def _login_transaction(self, login, password, request_id):
         try:
             username = self._login(login)
             value = self._password(password)
@@ -152,6 +185,9 @@ class AuthService:
                 INSERT INTO sessions (token_hash, user_id, created, last_seen)
                 VALUES (?, ?, ?, ?)
             """, (self._token_hash(token), row["id"], now, now))
+            # Ошибка emit прерывает транзакцию до выдачи сеанса.
+            if self.audit is not None:
+                self.audit.emit("AUTH_OK", request_id, actor_id=str(row["id"]))
             return token
 
     def resolve(self, token: str):

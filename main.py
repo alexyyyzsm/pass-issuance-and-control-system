@@ -10,9 +10,14 @@ def main() -> int:
     except ValueError:
         print("Некорректная конфигурация ключа данных")
         raise SystemExit(2)
+    from app.cli import startup
+    return startup(dispatch)
+
+
+def dispatch(audit):
     if len(sys.argv) > 1:
         from app.cli import run
-        return run(sys.argv[1:])
+        return run(sys.argv[1:], audit=audit)
     # Режим v0.5 только проверяет JSON, не читает и не сохраняет заявки.
     raw = sys.stdin.buffer.read(MAX_REQUEST_BYTES + 1)
     try:

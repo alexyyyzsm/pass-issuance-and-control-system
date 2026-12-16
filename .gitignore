@@ -46,3 +46,11 @@ profile-p3.json
 pr10-runs/
 pr10_results*/
 docs/pr10-evidence/
+
+# PR11 local measurements
+pr11-runs/
+pr11_results_*/
+pr11_reference*/
+pr11_variant*/
+address_plan.csv
+components.csv
